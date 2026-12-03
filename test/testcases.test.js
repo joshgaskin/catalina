@@ -115,3 +115,26 @@ test("#28 W03b: a semicolon is formatting, not a change; one inside a string sti
   assert.notStrictEqual(body("test('a', () => { f(';'); });"), body("test('a', () => { f(''); });"));
   assert.notStrictEqual(body("test('a', () => { return x;y });"), body("test('a', () => { return xy });"), "words stay apart");
 });
+
+test("plus2 #3442: a JSX self-closing tag after an attribute (`} />`) is not a regex, so the test after it is still found", () => {
+  const jsx = `import { test } from "vitest";
+test("renders the thread", () => {
+  render(<View conversation={c} />);
+  expect(screen.getByText("hi")).toBeTruthy();
+});
+test("shows the reply box", () => {
+  render(<Reply onSend={send} {...props} />);
+});
+test("a real regex after a block still masks", () => {
+  if (x) {}
+  /\\)/.test(s);
+});
+`;
+  for (const t of ["renders the thread", "shows the reply box", "a real regex after a block still masks"]) {
+    const at = locate(jsx, ["" + t]);
+    assert.ok(at && !at.error && at.start, `${t}: ${JSON.stringify(at)}`);
+  }
+  assert.deepStrictEqual(lines(locate(jsx, ["renders the thread"])), { start: 2, end: 5 });
+  assert.deepStrictEqual(lines(locate(jsx, ["shows the reply box"])), { start: 6, end: 8 });
+  assert.deepStrictEqual(lines(locate(jsx, ["a real regex after a block still masks"])), { start: 9, end: 12 });
+});
