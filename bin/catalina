@@ -34,6 +34,7 @@ function main() {
         witness: flag("--witness"),
         red: flag("--witness") ? "run" : "miss",
       });
+      for (const x of r.notes || []) console.log(`  note: ${x}`);
       if (r.ok) console.log(`issue ${n}: catalina check passed${r.sha ? ` at ${r.sha.slice(0, 7)}` : ""}`);
       else console.log(`issue ${n}: catalina check FAILED\n${r.reasons.map((x) => `  - ${x}`).join("\n")}`);
       return r.exit;
