@@ -111,7 +111,9 @@ What you write here is what `catalina check` reads: it gates every push to the d
      issue (its body, with comments, whitespace and semicolons set aside, matches no test at the base in any file: a
      reformat, a move or a rename, to another file too, isn't a change),
      with a literal title no computed or templated title could also report. Every changed test file that passes on
-     main needs a line that names a test in it. The patch may touch code files the base tracks only (nothing under
+     main needs a line that names a test in it, except one whose every test body matches one at the base (only
+     types, imports or mocks around the tests changed): beside another file that fails on main or a mutant line it is
+     support, and the check names it in a `note:` line (#44). The patch may touch code files the base tracks only (nothing under
      `node_modules/`, ignored or added by the change), never tests, test
      infrastructure (mocks, setup files, test utils, fixtures, anything under `test/`, `tests/` or `__tests__/`,
      runner config, `test_helper_glob`) or tracking, must be a text diff (no binary, no symlink), and its added lines

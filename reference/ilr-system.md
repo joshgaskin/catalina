@@ -310,7 +310,8 @@ One JSON line per AC (each naming the witnessed `sha`) and one per premortem ID:
 An issue that changed no code (docs, config) adds `{"red_green": "none", "reason": "..."}`.
 An issue whose new tests pin a guard main already has (they pass at the merge-base by design) adds a mutant line per
 guard instead: `{"red_green": "mutant", "patch": "evidence/<name>.patch", "tests": ["src/x.test.ts > <describe> > <test>"], "reason": "..."}`
-(see The Gate, and Writing a mutant patch below).
+(see The Gate, and Writing a mutant patch below). A changed test file with no changed test body needs neither, beside
+another file's red proof or a mutant line (#44).
 
 Valid results: `pass`, `fail`, `needs_human`
 Valid methods: `visual`, `programmatic`, `both`, `none`
@@ -337,7 +338,12 @@ commit for another issue has rewritten it since) must fail there on an assertion
 fail to load only because they import a module the change itself adds (any other load error isn't red), and pass at the commit. A diff that changes no code may record a
 `red_green` exemption instead. Each changed test file is judged on its own: one that passes at the merge-base (its
 tests pin a guard main already has) needs a `{"red_green":"mutant"}` line that names a test in it, and only then does
-catalina replay mutant lines. `tests` names test cases as `<file> > <describe…> > <title>`, the chain the runner's JSON
+catalina replay mutant lines. One exception (#44): a changed test file that passes at the merge-base and whose every
+test body matches a body at the merge-base (the matching below; a type annotation, an import or a mock factory changed
+around the tests, as a dependency upgrade forces) makes no new claim, so it is support, not a proof subject, but only
+when another changed test file in the same check fails at the base and passes at the commit, or a mutant line holds.
+The check names each such file in a `note:` line. A diff whose only changed tests are body-unchanged still fails, and
+a file with one changed body still needs its own proof. `tests` names test cases as `<file> > <describe…> > <title>`, the chain the runner's JSON
 report gives, and each must be new or changed since the merge-base: its body (the call's arguments after the title,
 with comments, whitespace, semicolons and trailing commas set aside) matches no test body in any test file at the
 merge-base, so a reformat, a comment, a move (within the file or to another) or a rename (of the test, its describe or
