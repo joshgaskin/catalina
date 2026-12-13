@@ -57,9 +57,17 @@ test("red_pool: what a run leaves in the checkout doesn't reach the next, but th
   assert.strictEqual(setups(repo), 1);
 });
 
-test("red_pool: a changed stamp file rebuilds the checkout and runs red_setup again", () => {
+// The base and the branch share lock.txt, so one slot build serves both (a base with other deps would rebuild).
+const lockOnMain = () => {
   const repo = pooled({ red_pool: { keep: ["deps"], stamp: ["lock.txt"] } });
   repo.write("lock.txt", "one\n");
+  repo.commit("lock one");
+  repo.git("push", "-q", "origin", "main");
+  return repo;
+};
+
+test("red_pool: a changed stamp file rebuilds the checkout and runs red_setup again", () => {
+  const repo = lockOnMain();
   const { tip } = buildIssue(repo, 303);
   assert.deepStrictEqual(run(repo, 303, tip).reasons, []);
   assert.strictEqual(setups(repo), 1);
@@ -70,11 +78,8 @@ test("red_pool: a changed stamp file rebuilds the checkout and runs red_setup ag
 });
 
 test("red_pool: the stamp file at the sha under test rebuilds the checkout even when the clone's copy is old (plus2 #3749)", () => {
-  const repo = pooled({ red_pool: { keep: ["deps"], stamp: ["lock.txt"] } });
-  const { tip: t0 } = buildIssue(repo, 305);
-  repo.write("lock.txt", "one\n");
-  const tip = repo.commit("#305: lock one");
-  assert.ok(t0);
+  const repo = lockOnMain();
+  const { tip } = buildIssue(repo, 305);
   assert.deepStrictEqual(run(repo, 305, tip).reasons, []);
   assert.strictEqual(setups(repo), 1);
   // The branch bumps its lockfile; the gate's clone keeps the old one on disk.
@@ -82,6 +87,14 @@ test("red_pool: the stamp file at the sha under test rebuilds the checkout even 
   const tip2 = repo.commit("#305: bump lock");
   repo.write("lock.txt", "one\n");
   assert.deepStrictEqual(run(repo, 305, tip2).reasons, []);
+  assert.strictEqual(setups(repo), 2);
+});
+
+test("red_pool: a sha whose stamp file differs from its base's rebuilds between them: the base runs on its own deps", () => {
+  const repo = lockOnMain();
+  repo.write("lock.txt", "two\n"); // the fix commit bumps the lockfile
+  const { tip } = buildIssue(repo, 306);
+  assert.deepStrictEqual(run(repo, 306, tip).reasons, []);
   assert.strictEqual(setups(repo), 2);
 });
 
