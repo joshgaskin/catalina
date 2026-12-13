@@ -69,6 +69,22 @@ test("red_pool: a changed stamp file rebuilds the checkout and runs red_setup ag
   assert.strictEqual(fs.existsSync(path.join(slotOf(repo), "deps", "kept.txt")), false);
 });
 
+test("red_pool: the stamp file at the sha under test rebuilds the checkout even when the clone's copy is old (plus2 #3749)", () => {
+  const repo = pooled({ red_pool: { keep: ["deps"], stamp: ["lock.txt"] } });
+  const { tip: t0 } = buildIssue(repo, 305);
+  repo.write("lock.txt", "one\n");
+  const tip = repo.commit("#305: lock one");
+  assert.ok(t0);
+  assert.deepStrictEqual(run(repo, 305, tip).reasons, []);
+  assert.strictEqual(setups(repo), 1);
+  // The branch bumps its lockfile; the gate's clone keeps the old one on disk.
+  repo.write("lock.txt", "two\n");
+  const tip2 = repo.commit("#305: bump lock");
+  repo.write("lock.txt", "one\n");
+  assert.deepStrictEqual(run(repo, 305, tip2).reasons, []);
+  assert.strictEqual(setups(repo), 2);
+});
+
 test("red_pool: a slot another live run holds is skipped; one a dead run held is taken", () => {
   const repo = pooled();
   const cfg = cfgLib.load(repo.cwd);
